@@ -1,0 +1,6 @@
+{
+  "name": "Worldleaf",
+  "description": "A global multilingual bookstore and literary commons with free digital downloads, resumable reading, audiobooks, curated gifts and deals, emerging writer publishing, a literary concierge chatbot, and an admin workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
