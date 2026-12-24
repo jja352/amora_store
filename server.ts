@@ -62,12 +62,8 @@ const cleanupTimer = setInterval(() => {
 }, 10 * 60 * 1000);
 cleanupTimer.unref?.();
 
-// In-memory claimed admin password hash used only when ADMIN_PASSWORD env var is unset.
-let claimedPasswordHash: string | null = null;
-let claimedPasswordSalt: string | null = null;
-
 function getConfiguredAdminEmail(): string {
-  return (process.env.ADMIN_EMAIL || 'javeriajabeen443@gmail.com').trim().toLowerCase();
+  return (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 }
 
 function getConfiguredAdminPassword(): string {
@@ -78,22 +74,6 @@ function safeEqualStrings(a: string, b: string): boolean {
   const hashA = crypto.createHash('sha256').update(a).digest();
   const hashB = crypto.createHash('sha256').update(b).digest();
   return crypto.timingSafeEqual(hashA, hashB);
-}
-
-function hashPassword(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
-}
-
-function verifyClaimedPassword(password: string): boolean {
-  if (!claimedPasswordHash || !claimedPasswordSalt) {
-    return false;
-  }
-  const derived = crypto.scryptSync(password, claimedPasswordSalt, 64);
-  const stored = Buffer.from(claimedPasswordHash, 'hex');
-  if (derived.length !== stored.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(derived, stored);
 }
 
 function isRateLimited(map: Map<string, RateBucket>, key: string, max: number): boolean {
@@ -295,51 +275,11 @@ app.get('/sitemap.xml', (req, res) => {
 </urlset>`);
 });
 
-// Admin status endpoint so UI knows whether first-run setup or standard login is active.
+// Admin status endpoint reports only whether server secrets are configured (never exposes email or allows setup).
 app.get('/api/admin/status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const envConfigured = getConfiguredAdminPassword().length > 0;
-  res.json({
-    envConfigured,
-    claimed: Boolean(claimedPasswordHash),
-    adminEmail: getConfiguredAdminEmail(),
-  });
-});
-
-// One-time setup fallback when ADMIN_PASSWORD env var is not yet configured.
-app.post('/api/admin/setup', (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  if (getConfiguredAdminPassword().length > 0) {
-    res.status(409).json({
-      error: 'Administrator password is already configured via server environment settings.',
-    });
-    return;
-  }
-  if (claimedPasswordHash) {
-    res.status(409).json({
-      error: 'Administrator password has already been claimed. Please sign in.',
-    });
-    return;
-  }
-
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-  if (!safeEqualStrings(email, getConfiguredAdminEmail())) {
-    res.status(403).json({error: 'Email does not match the configured administrator account.'});
-    return;
-  }
-  if (password.length < 6) {
-    res.status(400).json({error: 'Choose a password of at least 6 characters.'});
-    return;
-  }
-
-  const salt = crypto.randomBytes(16).toString('hex');
-  claimedPasswordSalt = salt;
-  claimedPasswordHash = hashPassword(password, salt);
-
-  const token = createSession(email);
-  res.status(201).json({token, email});
+  const configured = Boolean(getConfiguredAdminEmail() && getConfiguredAdminPassword());
+  res.json({configured});
 });
 
 app.post('/api/admin/login', (req, res) => {
@@ -355,23 +295,20 @@ app.post('/api/admin/login', (req, res) => {
   const configuredEmail = getConfiguredAdminEmail();
   const configuredPassword = getConfiguredAdminPassword();
 
+  if (!configuredEmail || !configuredPassword) {
+    res.status(503).json({
+      error: 'Administrator access is locked until ADMIN_EMAIL and ADMIN_PASSWORD are configured in Settings > Secrets.',
+    });
+    return;
+  }
+
   if (!email || !password) {
     res.status(400).json({error: 'Please enter both email and password.'});
     return;
   }
 
-  if (!configuredPassword && !claimedPasswordHash) {
-    res.status(409).json({
-      error: 'No administrator password is set yet. Complete the first-run setup first.',
-      needsSetup: true,
-    });
-    return;
-  }
-
   const emailMatches = safeEqualStrings(email, configuredEmail);
-  const passwordMatches = configuredPassword
-    ? safeEqualStrings(password, configuredPassword)
-    : verifyClaimedPassword(password);
+  const passwordMatches = safeEqualStrings(password, configuredPassword);
 
   if (!emailMatches || !passwordMatches) {
     recordBucket(loginAttempts, ip, LOGIN_WINDOW_MS);

@@ -150,19 +150,14 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [authStatus, setAuthStatus] = useState<{
     loading: boolean;
-    envConfigured: boolean;
-    claimed: boolean;
-    adminEmail: string;
+    configured: boolean;
   }>({
     loading: true,
-    envConfigured: false,
-    claimed: false,
-    adminEmail: 'javeriajabeen443@gmail.com',
+    configured: false,
   });
 
-  const [emailInput, setEmailInput] = useState('javeriajabeen443@gmail.com');
+  const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
@@ -224,17 +219,12 @@ export function AdminDashboard({
         if (!active) return;
         setAuthStatus({
           loading: false,
-          envConfigured: Boolean(data.envConfigured),
-          claimed: Boolean(data.claimed),
-          adminEmail: typeof data.adminEmail === 'string' ? data.adminEmail : 'javeriajabeen443@gmail.com',
+          configured: Boolean(data.configured),
         });
-        if (typeof data.adminEmail === 'string') {
-          setEmailInput(data.adminEmail);
-        }
       })
       .catch(() => {
         if (!active) return;
-        setAuthStatus((prev) => ({...prev, loading: false}));
+        setAuthStatus({loading: false, configured: false});
       });
     return () => {
       active = false;
@@ -311,21 +301,12 @@ export function AdminDashboard({
     setEditingBook(null);
   };
 
-  const needsSetup = !authStatus.loading && !authStatus.envConfigured && !authStatus.claimed;
-
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-
-    if (needsSetup && passwordInput !== confirmPassword) {
-      setAuthError('Passwords do not match.');
-      return;
-    }
-
     setSubmittingAuth(true);
     try {
-      const endpoint = needsSetup ? '/api/admin/setup' : '/api/admin/login';
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({email: emailInput.trim(), password: passwordInput}),
@@ -333,13 +314,10 @@ export function AdminDashboard({
       const data = await res.json();
       if (!res.ok) {
         setAuthError(data.error || 'Authentication failed.');
-        if (data.needsSetup) {
-          setAuthStatus((prev) => ({...prev, envConfigured: false, claimed: false}));
-        }
         return;
       }
       setPasswordInput('');
-      setConfirmPassword('');
+      setEmailInput('');
       onAuthenticated(data.token, data.email);
     } catch {
       setAuthError('Unable to reach the server. Please try again.');
@@ -349,6 +327,7 @@ export function AdminDashboard({
   };
 
   if (!adminToken) {
+    const isLocked = !authStatus.loading && !authStatus.configured;
     return (
       <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
         <div className="border border-[#E5E0D8] bg-white p-8">
@@ -356,14 +335,17 @@ export function AdminDashboard({
             <Lock className="h-5 w-5" />
           </div>
 
-          <h1 className="font-serif text-3xl font-medium text-[#1C1917]">
-            {needsSetup ? 'Set Admin Password' : 'Admin Sign In'}
-          </h1>
+          <h1 className="font-serif text-3xl font-medium text-[#1C1917]">Admin Sign In</h1>
           <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
-            {needsSetup
-              ? 'No ADMIN_PASSWORD secret is configured yet. Create a temporary server session password for this preview, or set ADMIN_PASSWORD in Settings > Secrets.'
-              : 'Sign in with your administrator email and server-verified password to manage books, orders, gift items, deals, and writer submissions.'}
+            Restricted administrator area. Enter your authorized administrator email and password to access dashboard controls.
           </p>
+
+          {isLocked && (
+            <div className="mt-5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+              Admin sign-in is locked until <span className="font-mono font-medium">ADMIN_EMAIL</span> and{' '}
+              <span className="font-mono font-medium">ADMIN_PASSWORD</span> are added in server Secrets (or Vercel Environment Variables).
+            </div>
+          )}
 
           <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
             {authError && (
@@ -379,54 +361,37 @@ export function AdminDashboard({
               <input
                 type="email"
                 required
+                disabled={isLocked}
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 autoComplete="email"
-                className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none"
+                placeholder="Enter administrator email"
+                className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none disabled:opacity-60"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-[#44403C]">
-                {needsSetup ? 'Choose Password (min. 6 characters)' : 'Password'}
+                Password
               </label>
               <input
                 type="password"
                 required
-                minLength={needsSetup ? 6 : 1}
+                disabled={isLocked}
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                autoComplete={needsSetup ? 'new-password' : 'current-password'}
-                className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none"
+                autoComplete="current-password"
+                placeholder="Enter administrator password"
+                className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none disabled:opacity-60"
               />
             </div>
 
-            {needsSetup && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#44403C]">
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                  className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none"
-                />
-              </div>
-            )}
-
             <button
               type="submit"
-              disabled={submittingAuth || authStatus.loading}
+              disabled={submittingAuth || authStatus.loading || isLocked}
               className="h-11 w-full rounded-md bg-[#1F4A3E] text-sm font-medium text-[#FAF8F4] transition-colors hover:bg-[#173A30] disabled:opacity-50"
             >
-              {submittingAuth
-                ? 'Verifying...'
-                : needsSetup
-                  ? 'Save Password & Enter Admin'
-                  : 'Sign In to Admin Panel'}
+              {submittingAuth ? 'Verifying...' : 'Sign In to Admin Panel'}
             </button>
           </form>
         </div>
