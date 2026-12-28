@@ -46,8 +46,11 @@ export function saveToStorage<T>(key: string, value: T): void {
   }
 }
 
+export const USD_TO_PKR = 278;
+
 export function formatUsd(amount: number): string {
-  return `$${amount.toFixed(amount % 1 === 0 ? 0 : 2)}`;
+  const pkr = Math.round((Number(amount) || 0) * USD_TO_PKR);
+  return `Rs. ${pkr.toLocaleString('en-PK')}`;
 }
 
 export function normalizePhoneDigits(raw: string): string {
@@ -87,8 +90,8 @@ export function downloadBookAsText(book: Book): void {
     .join('  |  ');
 
   const editionLine = book.isPublicDomain
-    ? 'Public Domain Free Digital Edition — Worldleaf Literary Commons'
-    : 'Editorial Preview Notes — Print Edition Available at Worldleaf';
+    ? 'Public Domain Free Digital Edition — Amorahaven Literary Commons'
+    : 'Editorial Preview Notes — Print Edition Available at Amorahaven';
 
   const content = [
     divider,
@@ -102,7 +105,7 @@ export function downloadBookAsText(book: Book): void {
     body,
     '',
     divider,
-    'Thank you for reading with Worldleaf. Visit anytime to resume your saved page.',
+    'Thank you for reading with Amorahaven. Visit anytime to resume your saved page.',
     divider,
   ].join('\n');
 
@@ -126,7 +129,7 @@ export function downloadSubmissionAsText(submission: WriterSubmission): void {
     submission.title,
     `By ${submission.penName}`,
     `${submission.language} · ${submission.form}`,
-    'Published via Worldleaf Community Anthology',
+    'Published via Amorahaven Community Anthology',
     '',
     submission.content,
   ].join('\n');

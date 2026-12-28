@@ -552,7 +552,7 @@ export const SEED_BUNDLES: DealBundle[] = [
   {
     id: 'bundle-world-voices',
     title: 'Global Voices Trio',
-    tagline: 'Save $19 on three flagship editions spanning Poetry, Classics, and Science.',
+    tagline: 'Save Rs. 5,282 on three flagship editions spanning Poetry, Classics, and Science.',
     bookIds: ['bk-lantern-verse', 'bk-emerald-archive', 'bk-orbital-atlas'],
     regularPriceUsd: 76,
     bundlePriceUsd: 57,

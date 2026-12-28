@@ -108,8 +108,8 @@ export function FlowerShopView({
   }, [flowers, query, categoryFilter, occasionFilter, priceFilter, sortBy, chip]);
 
   const selectedSize = selected?.sizes[sizeIdx] || selected?.sizes[0];
-  const wrapExtra = wrapChoice.includes('+$8') ? 8 : 0;
-  const cardExtra = cardStyle.includes('+$3') ? 3 : 0;
+  const wrapExtra = wrapChoice.includes('Signature Keepsake Box') ? 8 : 0;
+  const cardExtra = cardStyle.includes('Calligraphy Gift Card') ? 3 : 0;
   const computedFlowerTotal = selected
     ? getEffectiveFlowerBase(selected) + (selectedSize?.priceDeltaUsd || 0) + wrapExtra + cardExtra
     : 0;
@@ -146,7 +146,7 @@ export function FlowerShopView({
       {/* Boutique Floral Hero */}
       <section className="grid items-stretch gap-8 border border-[#E5E0D8] bg-[#F5EFE9] lg:grid-cols-[1.08fr_0.92fr]">
         <div className="flex flex-col justify-center p-7 sm:p-10">
-          <p className="text-xs font-medium text-[#A45A49]">Worldleaf Flower Atelier</p>
+          <p className="text-xs font-medium text-[#A45A49]">Amorahaven Flower Atelier</p>
           <h1 className="mt-2 font-serif text-[clamp(2rem,4vw,3.1rem)] font-medium leading-[1.1] tracking-tight text-[#1C1917]">
             Fresh stems wrapped softly for life’s meaningful moments.
           </h1>
@@ -233,9 +233,9 @@ export function FlowerShopView({
             className="h-10 rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm"
           >
             <option value="all">All Prices</option>
-            <option value="under50">Under $50</option>
-            <option value="50to80">$50 – $80</option>
-            <option value="over80">Over $80</option>
+            <option value="under50">Under Rs. 13,900</option>
+            <option value="50to80">Rs. 13,900 – Rs. 22,240</option>
+            <option value="over80">Over Rs. 22,240</option>
           </select>
 
           <select

@@ -147,7 +147,7 @@ function buildChatPrompt(rawBody: Record<string, unknown>): {
     )
     .map(
       (entry: {role: string; text: string}) =>
-        `${entry.role === 'user' ? 'Reader' : 'Worldleaf'}: ${entry.text.slice(0, 450)}`,
+        `${entry.role === 'user' ? 'Reader' : 'Amorahaven'}: ${entry.text.slice(0, 450)}`,
     )
     .join('\n');
 
@@ -495,7 +495,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Worldleaf server running on http://localhost:${PORT}`);
+    console.log(`Amorahaven server running on http://localhost:${PORT}`);
   });
 }
 
@@ -503,7 +503,7 @@ export default app;
 
 if (!process.env.VERCEL) {
   startServer().catch((err) => {
-    console.error('Failed to start Worldleaf server:', err);
+    console.error('Failed to start Amorahaven server:', err);
     process.exit(1);
   });
 }

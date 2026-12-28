@@ -268,7 +268,7 @@ export function AdminOrdersTab({
             const tplKey = statusToTemplateKey(order.status) || 'order_received';
             const waLink = buildWhatsAppLink(
               order.phone,
-              `Hello ${order.customerName}, regarding your Worldleaf order #${order.orderNumber} (Status: ${order.status}).`,
+              `Hello ${order.customerName}, regarding your Amorahaven order #${order.orderNumber} (Status: ${order.status}).`,
             );
 
             return (

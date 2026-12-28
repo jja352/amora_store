@@ -49,7 +49,7 @@ export default function ConciergeChat({
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Welcome to Worldleaf! Ask me in English, Urdu, or Roman Urdu about our Books, Flowers, Coffee, Gifts, Thoughtfully Paired bundles, delivery details, or how to publish your writing.',
+      text: 'Welcome to Amorahaven! Ask me in English, Urdu, or Roman Urdu about our Books, Flowers, Coffee, Gifts, Thoughtfully Paired bundles, delivery details, or how to publish your writing.',
       createdAt: new Date().toISOString(),
     },
   ]);
@@ -240,18 +240,18 @@ export default function ConciergeChat({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Open Worldleaf assistant chat"
+          aria-label="Open Amorahaven assistant chat"
           className={`fixed right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[#1F4A3E] px-5 text-sm font-medium text-[#FAF8F4] shadow-lg transition-all duration-200 hover:bg-[#173A30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F4A3E] focus-visible:ring-offset-2 ${bottomOffset}`}
         >
           <MessageCircle className="h-4 w-4" />
-          <span>Ask Worldleaf</span>
+          <span>Ask Amorahaven</span>
         </button>
       )}
 
       {open && (
         <section
           role="dialog"
-          aria-label="Worldleaf Literary Concierge"
+          aria-label="Amorahaven Literary Concierge"
           className={`fixed right-3 z-50 flex h-[500px] max-h-[75dvh] w-[calc(100vw-1.5rem)] max-w-sm flex-col border border-[#E5E0D8] bg-[#FAF8F4] shadow-2xl sm:right-5 ${bottomOffset}`}
         >
           <div className="flex items-center justify-between border-b border-[#E5E0D8] bg-[#1F4A3E] px-4 py-3 text-[#FAF8F4]">

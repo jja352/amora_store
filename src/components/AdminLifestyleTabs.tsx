@@ -135,7 +135,7 @@ export function AdminFlowersTab({flowers, onAdd, onUpdate, onDelete}: AdminFlowe
             required
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="USD"
+            placeholder="Base USD (→ PKR)"
             className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums"
           />
           <input
@@ -345,7 +345,7 @@ export function AdminCoffeeTab({coffeeItems, onAdd, onUpdate, onDelete}: AdminCo
       name: name.trim(),
       category,
       tastingNote: tastingNote.trim() || category,
-      description: description.trim() || `Crafted ${category.toLowerCase()} offering from Worldleaf Café.`,
+      description: description.trim() || `Crafted ${category.toLowerCase()} offering from Amorahaven Café.`,
       priceUsd: parsedPrice,
       dealPriceUsd: parsedDeal && parsedDeal > 0 && parsedDeal < parsedPrice ? parsedDeal : undefined,
       stock: parsedStock,
@@ -392,7 +392,7 @@ export function AdminCoffeeTab({coffeeItems, onAdd, onUpdate, onDelete}: AdminCo
         </select>
         <input type="text" value={tastingNote} onChange={(e) => setTastingNote(e.target.value)} placeholder="Flavor / tasting note (e.g. Caramel · Smooth)" className="h-9 w-full rounded border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-xs" />
         <div className="grid grid-cols-3 gap-2">
-          <input type="number" min="0.5" step="0.25" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="USD" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
+          <input type="number" min="0.5" step="0.25" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Base USD (→ PKR)" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
           <input type="number" min="0.5" step="0.25" value={dealPrice} onChange={(e) => setDealPrice(e.target.value)} placeholder="Deal" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
           <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Stock" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
         </div>
@@ -597,8 +597,8 @@ export function AdminPairedTab({
           {books.slice(0, 40).map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
         </select>
         <div className="grid grid-cols-2 gap-2">
-          <input type="number" step="0.5" min="1" value={regularPrice} onChange={(e) => setRegularPrice(e.target.value)} placeholder="Regular USD" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
-          <input type="number" step="0.5" min="1" value={bundlePrice} onChange={(e) => setBundlePrice(e.target.value)} placeholder="Bundle USD" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
+          <input type="number" step="0.5" min="1" value={regularPrice} onChange={(e) => setRegularPrice(e.target.value)} placeholder="Regular USD (→ PKR)" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
+          <input type="number" step="0.5" min="1" value={bundlePrice} onChange={(e) => setBundlePrice(e.target.value)} placeholder="Bundle USD (→ PKR)" className="h-9 rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2 text-xs tabular-nums" />
         </div>
         <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Short pairing description" className="w-full rounded border border-[#E5E0D8] bg-[#FAF8F4] px-3 py-2 text-xs" />
         <label className="flex items-center gap-2 text-xs text-[#44403C]"><input type="checkbox" checked={seasonal} onChange={(e) => setSeasonal(e.target.checked)} className="accent-[#1F4A3E]" />Seasonal Collection</label>

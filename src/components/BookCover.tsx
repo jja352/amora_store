@@ -86,7 +86,7 @@ export const BookCover = memo(function BookCover({
       </div>
 
       <div className="relative z-10 flex items-center justify-between text-[10px] opacity-65">
-        <span>Worldleaf</span>
+        <span>Amorahaven</span>
         <span className="tabular-nums">{book.year}</span>
       </div>
     </div>

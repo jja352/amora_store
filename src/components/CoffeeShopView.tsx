@@ -137,9 +137,9 @@ export function CoffeeShopView({
     const lines: string[] = [`${temp} · ${sizeOpt.label} (${sizeOpt.ozNote})`];
     if (selected.allowsMilk) lines.push(`Milk: ${milkOpt.label}`);
     lines.push(`Sweetness: ${sugarLevel}`);
-    if (extraShot) lines.push('Extra Espresso Shot (+$1.25)');
+    if (extraShot) lines.push('Extra Espresso Shot (+Rs. 348)');
     if (flavorOpt.priceDeltaUsd > 0) lines.push(`Flavor: ${flavorOpt.label}`);
-    if (selected.allowsWhippedCream && whippedCream) lines.push('Whipped Cream (+$0.50)');
+    if (selected.allowsWhippedCream && whippedCream) lines.push('Whipped Cream (+Rs. 139)');
     if (instructions.trim()) lines.push(`Note: ${instructions.trim()}`);
     return lines;
   }, [selected, temp, sizeOpt, milkOpt, sugarLevel, extraShot, flavorOpt, whippedCream, instructions]);
@@ -166,7 +166,7 @@ export function CoffeeShopView({
       {/* Cozy Autumn Café Hero */}
       <section className="grid items-stretch gap-8 border border-[#E5E0D8] bg-[#EFE6DA] lg:grid-cols-[1.08fr_0.92fr]">
         <div className="flex flex-col justify-center p-7 sm:p-10">
-          <p className="text-xs font-medium text-[#8B5A2B]">Worldleaf Café &amp; Pantry</p>
+          <p className="text-xs font-medium text-[#8B5A2B]">Amorahaven Café &amp; Pantry</p>
           <h1 className="mt-2 font-serif text-[clamp(2rem,4vw,3.1rem)] font-medium leading-[1.1] tracking-tight text-[#3E2723]">
             Warm cups, quiet pours, and beans roasted for reading.
           </h1>
@@ -241,9 +241,9 @@ export function CoffeeShopView({
             className="h-10 rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm"
           >
             <option value="all">All Prices</option>
-            <option value="under6">Under $6</option>
-            <option value="6to15">$6 – $15</option>
-            <option value="over15">Over $15</option>
+            <option value="under6">Under Rs. 1,668</option>
+            <option value="6to15">Rs. 1,668 – Rs. 4,170</option>
+            <option value="over15">Over Rs. 4,170</option>
           </select>
 
           <select
@@ -559,7 +559,7 @@ export function CoffeeShopView({
                         onChange={(e) => setExtraShot(e.target.checked)}
                         className="accent-[#3E2723]"
                       />
-                      Extra Espresso Shot (+$1.25)
+                      Extra Espresso Shot (+Rs. 348)
                     </label>
                     {selected.allowsWhippedCream && (
                       <label className="flex items-center gap-2">
@@ -569,7 +569,7 @@ export function CoffeeShopView({
                           onChange={(e) => setWhippedCream(e.target.checked)}
                           className="accent-[#3E2723]"
                         />
-                        Whipped Cream (+$0.50)
+                        Whipped Cream (+Rs. 139)
                       </label>
                     )}
                   </div>

@@ -108,17 +108,17 @@ const CATALOG_PAGE_SIZE = 24;
 const FULL_SEED_BOOKS = buildExpandedCatalog(SEED_BOOKS);
 
 const VIEW_TITLES: Record<AppView, string> = {
-  home: 'Worldleaf – Books, Flower Shop, Coffee & Curated Gifts',
-  catalog: 'Books Catalog – Search by Title, Author & Language | Worldleaf',
-  authors: 'Authors – World Literary Directory | Worldleaf',
-  audiobooks: 'Audiobooks – Listen Across Languages | Worldleaf',
-  flowers: 'Flower Shop – Fresh Bouquets, Roses & Gift Boxes | Worldleaf',
-  coffee: 'Coffee Shop – Lattes, Cold Brew, Beans & Mugs | Worldleaf',
-  gifts: 'Gift Collections & Thoughtfully Paired Bundles | Worldleaf',
-  publish: 'Publish – Share Poems, Stories & Chapters | Worldleaf',
-  about: 'About Us – Worldleaf Books, Blooms & Café',
-  contact: 'Contact – Worldleaf Customer Care & Custom Gifts',
-  admin: 'Admin Panel – Store Management | Worldleaf',
+  home: 'Amorahaven – Books, Flower Shop, Coffee & Curated Gifts',
+  catalog: 'Books Catalog – Search by Title, Author & Language | Amorahaven',
+  authors: 'Authors – World Literary Directory | Amorahaven',
+  audiobooks: 'Audiobooks – Listen Across Languages | Amorahaven',
+  flowers: 'Flower Shop – Fresh Bouquets, Roses & Gift Boxes | Amorahaven',
+  coffee: 'Coffee Shop – Lattes, Cold Brew, Beans & Mugs | Amorahaven',
+  gifts: 'Gift Collections & Thoughtfully Paired Bundles | Amorahaven',
+  publish: 'Publish – Share Poems, Stories & Chapters | Amorahaven',
+  about: 'About Us – Amorahaven Books, Blooms & Café',
+  contact: 'Contact – Amorahaven Customer Care & Custom Gifts',
+  admin: 'Admin Panel – Store Management | Amorahaven',
 };
 
 function ViewFallback({label}: {label: string}) {
@@ -714,7 +714,7 @@ export default function App() {
             author: target.penName,
             language: target.language,
             genre: target.form === 'Poem' ? 'Poetry' : 'Fiction',
-            description: `Community-published ${target.form.toLowerCase()} in ${target.language} via Worldleaf Open Publishing.`,
+            description: `Community-published ${target.form.toLowerCase()} in ${target.language} via Amorahaven Open Publishing.`,
             priceUsd: 9,
             hasFreeDownload: target.allowFreeDownload,
             hasAudiobook: true,
@@ -862,7 +862,7 @@ export default function App() {
                   disablePictureInPicture
                   preload="auto"
                   onError={() => setHeroVideoFailed(true)}
-                  aria-label="Worldleaf coffee, flowers, and bookstore storefront transitioning into a cozy wooden reading table with a steaming latte and fresh flowers"
+                  aria-label="Amorahaven coffee, flowers, and bookstore storefront transitioning into a cozy wooden reading table with a steaming latte and fresh flowers"
                   className="absolute inset-0 h-full w-full object-cover object-[50%_28%]"
                 />
               ) : !heroImgFailed ? (
@@ -870,7 +870,7 @@ export default function App() {
                   <source srcSet={heroWebpAsset} type="image/webp" />
                   <img
                     src={heroJpgAsset}
-                    alt="Sunlit Worldleaf independent bookstore reading room with wooden tables and tall bookshelves"
+                    alt="Sunlit Amorahaven independent bookstore reading room with wooden tables and tall bookshelves"
                     width={1200}
                     height={670}
                     loading="eager"
@@ -1157,7 +1157,7 @@ export default function App() {
                       <source srcSet={LIFESTYLE_MEDIA.roses.webp} type="image/webp" />
                       <img
                         src={LIFESTYLE_MEDIA.roses.jpg}
-                        alt="Worldleaf Flower Shop red and blush rose bouquet wrapped in linen paper"
+                        alt="Amorahaven Flower Shop red and blush rose bouquet wrapped in linen paper"
                         width={960}
                         height={720}
                         loading="lazy"
@@ -1202,7 +1202,7 @@ export default function App() {
                       <source srcSet={LIFESTYLE_MEDIA.autumnLatte.webp} type="image/webp" />
                       <img
                         src={LIFESTYLE_MEDIA.autumnLatte.jpg}
-                        alt="Worldleaf Coffee Shop cinnamon caramel latte in ceramic mug"
+                        alt="Amorahaven Coffee Shop cinnamon caramel latte in ceramic mug"
                         width={960}
                         height={720}
                         loading="lazy"
@@ -1283,7 +1283,7 @@ export default function App() {
                     Send a story wrapped in linen, with your own note inside.
                   </h2>
                   <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-                    Pair beloved editions with brass bookmarks, small-batch reading candles, and handwritten gift cards. Free Standard Global shipping on USD orders over $60.
+                    Pair beloved editions with brass bookmarks, small-batch reading candles, and handwritten gift cards. Free Standard Global shipping on PKR orders over Rs. 16,680.
                   </p>
 
                   {activeBundles.length > 0 && (
@@ -1337,7 +1337,7 @@ export default function App() {
                     Start small. Publish a single poem or story today.
                   </h2>
                   <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
-                    Worldleaf welcomes first-time writers across every tongue. Submit a verse, essay, or opening chapter directly for editorial review and share it with readers worldwide.
+                    Amorahaven welcomes first-time writers across every tongue. Submit a verse, essay, or opening chapter directly for editorial review and share it with readers worldwide.
                   </p>
                 </div>
                 <button
@@ -1361,7 +1361,7 @@ export default function App() {
                 Search Every Book &amp; Language
               </h1>
               <p className="mt-2 text-[15px] text-[#57534E]">
-                Find books by title or author name, download free digital copies, resume saved pages, listen to audiobooks, or order print editions in USD.
+                Find books by title or author name, download free digital copies, resume saved pages, listen to audiobooks, or order print editions in PKR.
               </p>
             </div>
 
@@ -1414,9 +1414,9 @@ export default function App() {
                   className="h-10 rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm"
                 >
                   <option value="all">All Prices</option>
-                  <option value="under15">Under $15</option>
-                  <option value="15to20">$15 – $20</option>
-                  <option value="over20">Over $20</option>
+                  <option value="under15">Under Rs. 4,170</option>
+                  <option value="15to20">Rs. 4,170 – Rs. 5,560</option>
+                  <option value="over20">Over Rs. 5,560</option>
                 </select>
 
                 <select
@@ -1787,7 +1787,7 @@ export default function App() {
       <footer className="border-t border-[#E5E0D8] bg-[#F2EFE9]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
-            <p className="font-serif text-xl font-medium text-[#1C1917]">Worldleaf</p>
+            <p className="font-serif text-xl font-medium text-[#1C1917]">Amorahaven</p>
             <p className="mt-1 text-xs text-[#57534E]">
               Books, fresh flowers, warm café drinks, thoughtfully paired gifts, and open writer publishing.
             </p>
@@ -1887,13 +1887,13 @@ export default function App() {
         <button
           type="button"
           onClick={handleOpenChat}
-          aria-label="Open Worldleaf assistant chat"
+          aria-label="Open Amorahaven assistant chat"
           className={`fixed right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[#1F4A3E] px-5 text-sm font-medium text-[#FAF8F4] shadow-lg transition-all duration-200 hover:bg-[#173A30] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F4A3E] focus-visible:ring-offset-2 ${
             audioBook ? 'bottom-20' : 'bottom-5'
           }`}
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          <span>Ask Worldleaf</span>
+          <span>Ask Amorahaven</span>
         </button>
       ) : (
         <Suspense fallback={null}>

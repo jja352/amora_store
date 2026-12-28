@@ -95,7 +95,7 @@ export function Navbar({
           onClick={() => handleNav('home')}
           className="shrink-0 whitespace-nowrap font-serif text-2xl font-semibold tracking-tight text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F4A3E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F4]"
         >
-          Worldleaf
+          Amorahaven
         </button>
 
         {/* Zone 2: Department Navigation with Category Dropdowns */}

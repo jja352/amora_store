@@ -113,7 +113,6 @@ const ADMIN_BOOKS_PER_PAGE = 25;
 
 export function AdminDashboard({
   adminToken,
-  adminEmail,
   onAuthenticated,
   onSignOut,
   books,
@@ -347,7 +346,7 @@ export function AdminDashboard({
             </div>
           )}
 
-          <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleAuthSubmit} autoComplete="off" className="mt-6 space-y-4">
             {authError && (
               <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
                 {authError}
@@ -355,32 +354,57 @@ export function AdminDashboard({
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#44403C]">
+              <label
+                htmlFor="wl-admin-identifier"
+                className="mb-1 block text-xs font-medium text-[#44403C]"
+              >
                 Administrator Email
               </label>
               <input
-                type="email"
+                id="wl-admin-identifier"
+                name="wl-admin-identifier"
+                type="text"
+                inputMode="email"
                 required
                 disabled={isLocked}
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                autoComplete="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
                 placeholder="Enter administrator email"
                 className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none disabled:opacity-60"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#44403C]">
+              <label
+                htmlFor="wl-admin-secret"
+                className="mb-1 block text-xs font-medium text-[#44403C]"
+              >
                 Password
               </label>
               <input
+                id="wl-admin-secret"
+                name="wl-admin-secret"
                 type="password"
                 required
                 disabled={isLocked}
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                autoComplete="current-password"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-bwignore="true"
+                data-form-type="other"
                 placeholder="Enter administrator password"
                 className="h-10 w-full rounded-md border border-[#E5E0D8] bg-[#FAF8F4] px-3 text-sm focus:border-[#1F4A3E] focus:outline-none disabled:opacity-60"
               />
@@ -424,7 +448,7 @@ export function AdminDashboard({
       genre: bookGenre,
       description:
         bookDescription.trim() ||
-        `Added to the Worldleaf catalog in ${bookLanguage}. Available for print ordering${bookPublicDomain ? ' and public-domain reading' : ''}.`,
+        `Added to the Amorahaven catalog in ${bookLanguage}. Available for print ordering${bookPublicDomain ? ' and public-domain reading' : ''}.`,
       priceUsd: parsedPrice,
       dealPriceUsd: parsedDeal && parsedDeal > 0 && parsedDeal < parsedPrice ? parsedDeal : undefined,
       isPublicDomain: bookPublicDomain,
@@ -516,7 +540,7 @@ export function AdminDashboard({
           <p className="text-xs font-medium text-[#1F4A3E]">Store Operations</p>
           <h1 className="mt-1 font-serif text-4xl font-medium text-[#1C1917]">Admin Panel</h1>
           <p className="mt-1 text-sm text-[#57534E]">
-            Signed in as <span className="font-medium text-[#1C1917]">{adminEmail}</span>
+            Signed in as <span className="font-medium text-[#1C1917]">Administrator</span>
           </p>
         </div>
         <button
@@ -694,7 +718,7 @@ export function AdminDashboard({
               />
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Price (USD)</label>
+                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Base Price (USD → PKR)</label>
                   <input
                     type="number"
                     min="1"
@@ -1170,7 +1194,7 @@ export function AdminDashboard({
               />
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Regular USD</label>
+                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Regular (USD → PKR)</label>
                   <input
                     type="number"
                     min="1"
@@ -1180,7 +1204,7 @@ export function AdminDashboard({
                   />
                 </div>
                 <div>
-                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Bundle USD</label>
+                  <label className="mb-0.5 block text-[11px] text-[#57534E]">Bundle (USD → PKR)</label>
                   <input
                     type="number"
                     min="1"
@@ -1450,7 +1474,7 @@ export function AdminDashboard({
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-xs text-[#57534E]">Price (USD)</label>
+                  <label className="mb-1 block text-xs text-[#57534E]">Base Price (USD → PKR)</label>
                   <input
                     type="number"
                     min="1"

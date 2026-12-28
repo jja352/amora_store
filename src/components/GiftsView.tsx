@@ -46,7 +46,7 @@ export function GiftsView({
           Curated Book Bundles &amp; Gift Ideas
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
-          Every gift order includes complimentary linen ribbon wrapping and an optional handwritten card at checkout. All prices in USD with worldwide shipping.
+          Every gift order includes complimentary linen ribbon wrapping and an optional handwritten card at checkout. All prices in PKR (Rs.) with worldwide shipping.
         </p>
       </div>
 

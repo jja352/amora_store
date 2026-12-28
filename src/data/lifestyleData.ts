@@ -84,7 +84,7 @@ export const WRAPPING_OPTIONS = [
   'Natural Kraft Wrap',
   'Soft Blush Tissue',
   'Sage Botanical Sleeve',
-  'Signature Keepsake Box (+$8)',
+  'Signature Keepsake Box (+Rs. 2,224)',
 ] as const;
 
 export const RIBBON_COLORS = [
@@ -98,7 +98,7 @@ export const RIBBON_COLORS = [
 export const MESSAGE_CARD_STYLES = [
   'Minimal Linen Card (Complimentary)',
   'Botanical Pressed Note',
-  'Calligraphy Gift Card (+$3)',
+  'Calligraphy Gift Card (+Rs. 834)',
 ] as const;
 
 export const COFFEE_SIZES = [
@@ -264,7 +264,7 @@ export const SEED_FLOWERS: FlowerProduct[] = [
     toneBg: '#EFE6E2',
     toneAccent: '#6B2428',
     visualMotif: 'box',
-    wrappingOptions: ['Signature Keepsake Box (+$8)', 'Warm Cream Linen Paper'],
+    wrappingOptions: ['Signature Keepsake Box (+Rs. 2,224)', 'Warm Cream Linen Paper'],
     ribbonColors: [...RIBBON_COLORS],
   },
   {
@@ -360,7 +360,7 @@ export const SEED_FLOWERS: FlowerProduct[] = [
     toneBg: '#EFEAE4',
     toneAccent: '#8B5A2B',
     visualMotif: 'box',
-    wrappingOptions: ['Signature Keepsake Box (+$8)'],
+    wrappingOptions: ['Signature Keepsake Box (+Rs. 2,224)'],
     ribbonColors: [...RIBBON_COLORS],
   },
   {
@@ -476,7 +476,7 @@ export const SEED_FLOWERS: FlowerProduct[] = [
     toneBg: '#EFEFE9',
     toneAccent: '#5E7162',
     visualMotif: 'orchids',
-    wrappingOptions: ['Minimal Linen Wrap', 'Signature Keepsake Box (+$8)'],
+    wrappingOptions: ['Minimal Linen Wrap', 'Signature Keepsake Box (+Rs. 2,224)'],
     ribbonColors: [...RIBBON_COLORS],
   },
   {
@@ -534,7 +534,7 @@ export const SEED_FLOWERS: FlowerProduct[] = [
     toneBg: '#F3F0EA',
     toneAccent: '#8C7A64',
     visualMotif: 'lilies',
-    wrappingOptions: ['Ivory Silk Hand-Tie', 'Signature Keepsake Box (+$8)'],
+    wrappingOptions: ['Ivory Silk Hand-Tie', 'Signature Keepsake Box (+Rs. 2,224)'],
     ribbonColors: [...RIBBON_COLORS],
   },
   {
@@ -611,7 +611,7 @@ export const SEED_FLOWERS: FlowerProduct[] = [
     toneBg: '#F3ECE5',
     toneAccent: '#9A6B2F',
     visualMotif: 'box',
-    wrappingOptions: ['Signature Keepsake Box (+$8)'],
+    wrappingOptions: ['Signature Keepsake Box (+Rs. 2,224)'],
     ribbonColors: [...RIBBON_COLORS],
   },
 ];
@@ -955,7 +955,7 @@ export const SEED_COFFEE: CoffeeProduct[] = [
   },
   {
     id: 'cf-whole-beans',
-    name: 'Worldleaf House Whole Beans',
+    name: 'Amorahaven House Whole Beans',
     category: 'Coffee Beans',
     description: 'Medium-roast whole coffee beans sealed in a kraft keepsake bag (250g). Balanced caramel and cocoa notes for home brewing.',
     tastingNote: '250g · Whole Bean · Medium Roast',
@@ -1073,7 +1073,7 @@ export const SEED_PAIRED_BUNDLES: PairedBundle[] = [
     description: 'Our signature Eternal Love rose bouquet paired thoughtfully with a kraft bag of house whole beans inside cream linen wrapping.',
     flowerId: 'fl-eternal-love',
     coffeeId: 'cf-whole-beans',
-    includesSummary: ['Eternal Love Rose Bouquet', 'Worldleaf House Whole Beans (250g)', 'Linen Gift Card'],
+    includesSummary: ['Eternal Love Rose Bouquet', 'Amorahaven House Whole Beans (250g)', 'Linen Gift Card'],
     regularPriceUsd: 84.5,
     bundlePriceUsd: 72,
     active: true,
@@ -1099,7 +1099,7 @@ export const SEED_PAIRED_BUNDLES: PairedBundle[] = [
     id: 'pair-trilogy-bundle',
     title: 'Coffee, Flowers and Book Bundle',
     occasion: 'Birthday',
-    description: 'The complete Worldleaf signature ritual: fresh Blush Romance roses, our house coffee beans, and a beloved hardcover reading edition.',
+    description: 'The complete Amorahaven signature ritual: fresh Blush Romance roses, our house coffee beans, and a beloved hardcover reading edition.',
     flowerId: 'fl-blush-romance',
     coffeeId: 'cf-whole-beans',
     bookId: 'bk-pride-and-prejudice-jane-austen',

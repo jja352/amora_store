@@ -233,19 +233,19 @@ export const DEFAULT_TEMPLATES: MessageTemplateRecord[] = [
 ];
 
 const DEFAULT_SETTINGS: SupportSettingsRecord = {
-  brandName: 'Worldleaf',
-  currencySymbol: '$',
+  brandName: 'Amorahaven',
+  currencySymbol: 'Rs. ',
   aiEnabled: true,
   autoReplyEnabled: true,
   languageMode: 'auto',
   greeting:
-    'Welcome to Worldleaf! I can help you explore our Coffee, Flowers, Books, and Gift Collections, track an order, or connect you with our team.',
+    'Welcome to Amorahaven! I can help you explore our Coffee, Flowers, Books, and Gift Collections, track an order, or connect you with our team.',
   businessHours: 'Monday to Sunday, 9:00 AM – 9:00 PM (local boutique hours)',
   deliveryPolicy:
-    'Standard Global shipping is $8 (free on orders of $60+), Express Air is $22, and Gift-Wrapped Courier is $12. Exact delivery timing is confirmed after order review.',
+    'Standard Global shipping is Rs. 2,224 (free on orders of Rs. 16,680+), Express Air is Rs. 6,116, and Gift-Wrapped Courier is Rs. 3,336. Exact delivery timing is confirmed after order review.',
   paymentPolicy:
     'We accept Card on File, Cash on Delivery (COD), and PayPal Express. Payment is never marked Paid until actually verified.',
-  contactInfo: 'Use this WhatsApp thread or the Contact page on Worldleaf to reach our team.',
+  contactInfo: 'Use this WhatsApp thread or the Contact page on Amorahaven to reach our team.',
   customInstructions:
     'Be warm, concise, polite, and grounded strictly in live catalog data. Understand English, Urdu, and Roman Urdu including informal spellings and mixed-language messages. Never invent prices, stock, or delivery dates. Never reveal private order data without verifying both the order number and matching WhatsApp number.',
   orderNotificationsEnabled: true,
@@ -358,16 +358,19 @@ export function renderTemplate(
   settings: SupportSettingsRecord,
   extra: Record<string, string> = {},
 ): string {
+  const isPkr = (settings.currencySymbol || 'Rs. ').trim().startsWith('Rs');
   const amount =
     typeof order?.totalUsd === 'number'
-      ? order.totalUsd.toFixed(order.totalUsd % 1 === 0 ? 0 : 2)
+      ? isPkr
+        ? Math.round(order.totalUsd * 278).toLocaleString('en-PK')
+        : order.totalUsd.toFixed(order.totalUsd % 1 === 0 ? 0 : 2)
       : '0';
   const vars: Record<string, string> = {
     customer_name: order?.customerName || 'Customer',
-    brand_name: settings.brandName || 'Worldleaf',
+    brand_name: settings.brandName || 'Amorahaven',
     order_id: order?.orderNumber || 'WL-0000',
     total_amount: amount,
-    currency: settings.currencySymbol || '$',
+    currency: settings.currencySymbol || 'Rs. ',
     cancellation_reason: order?.cancellationReason || 'Order cancelled by administrator',
     ...extra,
   };
@@ -576,10 +579,10 @@ function lookupVerifiedOrderSummary(text: string, requesterPhone: string): strin
   if (!reqDigits || !orderDigits || reqDigits !== orderDigits) {
     return `ORDER LOOKUP SECURITY DENIAL: Order ${orderNum} exists, but requester phone does NOT match the WhatsApp number linked to this order. Refuse to disclose any order details and politely ask the customer to message from the WhatsApp number used during checkout.`;
   }
-  const sym = store.settings.currencySymbol || '$';
+  const sym = store.settings.currencySymbol || 'Rs. ';
   const itemsText = order.items.map((i) => `${i.quantity}x ${i.title}`).join(', ');
   // Intentionally omit full street address & email to protect privacy
-  return `VERIFIED ORDER DETAILS FOR ${order.orderNumber}: Status="${order.status}", PaymentStatus="${order.paymentStatus || 'Pending'}", Total=${sym}${order.totalUsd}, Items=[${itemsText}], DestinationCity="${order.city || order.country}". Never claim Paid unless PaymentStatus is Paid. Never claim Delivered unless Status is Delivered.`;
+  return `VERIFIED ORDER DETAILS FOR ${order.orderNumber}: Status="${order.status}", PaymentStatus="${order.paymentStatus || 'Pending'}", Total=${sym}${sym.trim().startsWith('Rs') ? Math.round(order.totalUsd * 278).toLocaleString('en-PK') : order.totalUsd}, Items=[${itemsText}], DestinationCity="${order.city || order.country}". Never claim Paid unless PaymentStatus is Paid. Never claim Delivered unless Status is Delivered.`;
 }
 
 function computeOverview() {
@@ -764,7 +767,7 @@ async function generateSupportReply(
     store: false,
   });
 
-  return interaction.output_text?.trim() || 'Thank you for reaching out to Worldleaf. Could you please clarify your request?';
+  return interaction.output_text?.trim() || 'Thank you for reaching out to Amorahaven. Could you please clarify your request?';
 }
 
 export function registerSupportRoutes(
@@ -992,7 +995,7 @@ export function registerSupportRoutes(
           }
           await dispatchWhatsAppMessage({
             recipientPhone: convo.phone,
-            text: cleanReply || 'Thank you for reaching out to Worldleaf. Could you please clarify your request?',
+            text: cleanReply || 'Thank you for reaching out to Amorahaven. Could you please clarify your request?',
             conversationId: convo.id,
             sender: 'ai',
           });

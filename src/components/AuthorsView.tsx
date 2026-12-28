@@ -101,7 +101,7 @@ export function AuthorsView({
             {selectedAuthor}
           </h1>
           <p className="mt-2 text-sm text-[#57534E]">
-            {authorBooks.length} {authorBooks.length === 1 ? 'title' : 'titles'} available in the Worldleaf catalog
+            {authorBooks.length} {authorBooks.length === 1 ? 'title' : 'titles'} available in the Amorahaven catalog
             {meta?.genres.length ? ` · ${meta.genres.slice(0, 4).join(', ')}` : ''}
           </p>
         </div>

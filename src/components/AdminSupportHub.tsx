@@ -73,7 +73,7 @@ function renderClientPreview(
   order: Order | undefined,
   settings: SupportSettings | null,
 ): string {
-  const brand = settings?.brandName || 'Worldleaf';
+  const brand = settings?.brandName || 'Amorahaven';
   const currency = settings?.currencySymbol || '$';
   const total = order ? order.totalUsd.toFixed(order.totalUsd % 1 === 0 ? 0 : 2) : '0';
   const map: Record<string, string> = {
@@ -127,7 +127,7 @@ export function AdminSupportHub({
   const [editingTplKey, setEditingTplKey] = useState<MessageTemplateKey>('order_received');
 
   // AI Sample Tester
-  const [testInput, setTestInput] = useState('I need a birthday gift for my friend under $80.');
+  const [testInput, setTestInput] = useState('I need a birthday gift for my friend under Rs. 22,000.');
   const [testPhone, setTestPhone] = useState('');
   const [testOutput, setTestOutput] = useState('');
   const [testHandover, setTestHandover] = useState(false);
@@ -851,8 +851,8 @@ export function AdminSupportHub({
                   onChange={(e) => setSettings({...settings, currencySymbol: e.target.value})}
                   className="h-9 w-full rounded border border-[#E5E0D8] bg-[#FAF8F4] px-2.5 text-xs"
                 >
-                  <option value="$">$ (USD)</option>
                   <option value="Rs. ">Rs. (PKR)</option>
+                  <option value="$">$ (USD)</option>
                 </select>
               </div>
               <div>

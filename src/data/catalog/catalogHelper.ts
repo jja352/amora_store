@@ -115,7 +115,7 @@ export function buildBookFromEntry(entry: CompactBookEntry): Book {
     description: entry.description,
     fullDescription:
       entry.fullDescription ||
-      `${entry.description} Available through Worldleaf in ${entry.format || 'Paperback'} edition${
+      `${entry.description} Available through Amorahaven in ${entry.format || 'Paperback'} edition${
         entry.translationAvailable ? `, with ${entry.translationAvailable} options` : ''
       }.`,
     priceUsd: entry.priceUsd,
@@ -141,8 +141,8 @@ export function buildBookFromEntry(entry: CompactBookEntry): Book {
           `${entry.title} by ${entry.author} (${entry.genre} · ${entry.language}${entry.year ? ` · ${entry.year}` : ''}).`,
           entry.description,
           publicDomain
-            ? 'This work is in the public domain in many jurisdictions. Worldleaf provides this clean digital edition note alongside print ordering options—download the reference guide or order a bound copy for your library.'
-            : 'To respect author copyright, full text files are not distributed for free download for this contemporary edition. Order the print edition through Worldleaf or bookmark this title while exploring our catalog.',
+            ? 'This work is in the public domain in many jurisdictions. Amorahaven provides this clean digital edition note alongside print ordering options—download the reference guide or order a bound copy for your library.'
+            : 'To respect author copyright, full text files are not distributed for free download for this contemporary edition. Order the print edition through Amorahaven or bookmark this title while exploring our catalog.',
         ].join('\n\n'),
       },
     ],

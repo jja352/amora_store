@@ -135,7 +135,7 @@ export function CartDrawer({
   const waReceiptLink = confirmedOrder
     ? buildWhatsAppLink(
         confirmedOrder.phone,
-        `Hello ${confirmedOrder.customerName}! Thank you for shopping with Worldleaf. We have received your order #${confirmedOrder.orderNumber} (${formatUsd(confirmedOrder.totalUsd)}). Our team will review and confirm it shortly.`,
+        `Hello ${confirmedOrder.customerName}! Thank you for shopping with Amorahaven. We have received your order #${confirmedOrder.orderNumber} (${formatUsd(confirmedOrder.totalUsd)}). Our team will review and confirm it shortly.`,
       )
     : null;
 
@@ -552,7 +552,7 @@ export function CartDrawer({
                 <span>{shippingCostUsd === 0 ? 'Free' : formatUsd(shippingCostUsd)}</span>
               </div>
               <div className="flex justify-between border-t border-[#F0EBE2] pt-2 text-base font-semibold text-[#1C1917]">
-                <span>Total (USD)</span>
+                <span>Total (PKR)</span>
                 <span>{formatUsd(totalUsd)}</span>
               </div>
             </div>

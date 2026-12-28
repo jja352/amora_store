@@ -7,12 +7,12 @@ export function AboutView({onNavigateShop}: {onNavigateShop: (view: 'catalog' | 
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="grid items-stretch gap-8 border border-[#E5E0D8] bg-white lg:grid-cols-2">
         <div className="flex flex-col justify-center p-8 sm:p-10">
-          <p className="text-xs font-medium text-[#8B5A2B]">About Worldleaf</p>
+          <p className="text-xs font-medium text-[#8B5A2B]">About Amorahaven</p>
           <h1 className="mt-2 font-serif text-4xl font-medium leading-tight text-[#1C1917]">
             A quiet house for books, blooms, and warm coffee.
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-[#57534E]">
-            Worldleaf began as a multilingual bookstore and open writing commons. Today it unites three slow rituals under one roof: discovering literature across Urdu, English, Arabic, European, and world traditions; sending freshly wrapped seasonal flowers; and enjoying warm café pours and roasted beans.
+            Amorahaven began as a multilingual bookstore and open writing commons. Today it unites three slow rituals under one roof: discovering literature across Urdu, English, Arabic, European, and world traditions; sending freshly wrapped seasonal flowers; and enjoying warm café pours and roasted beans.
           </p>
           <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
             Every parcel is wrapped with care in natural paper and satin ribbon, with space for a handwritten note. Public-domain classics remain freely readable and downloadable, while print editions, flower bouquets, and coffee orders support thoughtful gifting worldwide.
@@ -46,7 +46,7 @@ export function AboutView({onNavigateShop}: {onNavigateShop: (view: 'catalog' | 
             <source srcSet={LIFESTYLE_MEDIA.pairedBundle.webp} type="image/webp" />
             <img
               src={LIFESTYLE_MEDIA.pairedBundle.jpg}
-              alt="Worldleaf cream gift box with fresh roses, clothbound book, whole coffee beans, and ceramic cup"
+              alt="Amorahaven cream gift box with fresh roses, clothbound book, whole coffee beans, and ceramic cup"
               width={960}
               height={720}
               loading="lazy"
@@ -102,7 +102,7 @@ export function ContactView() {
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="max-w-2xl">
         <p className="text-xs font-medium text-[#1F4A3E]">Get in Touch</p>
-        <h1 className="mt-2 font-serif text-4xl font-medium text-[#1C1917]">Contact Worldleaf</h1>
+        <h1 className="mt-2 font-serif text-4xl font-medium text-[#1C1917]">Contact Amorahaven</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
           Questions about wedding flowers, custom gift boxes, bulk book orders, café catering, or writer submissions? Write to us anytime.
         </p>
@@ -128,7 +128,7 @@ export function ContactView() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1F4A3E]" />
             <div>
               <p className="font-medium text-[#1C1917]">Global Dispatch</p>
-              <p className="text-[#57534E]">Books, dried florals, beans &amp; gift boxes ship worldwide in USD.</p>
+              <p className="text-[#57534E]">Books, dried florals, beans &amp; gift boxes ship worldwide in PKR (Rs.).</p>
             </div>
           </div>
         </div>
