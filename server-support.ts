@@ -3,6 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type {Express, Request, Response} from 'express';
 import type {GoogleGenAI} from '@google/genai';
+import {
+  SERVER_SHIPPING_OPTIONS,
+  formatPkrServer,
+  resolveAuthoritativeItemPrice,
+} from './server-catalog.js';
 
 type OrderStatus =
   | 'Pending'
@@ -72,8 +77,16 @@ interface OrderRecord {
     timestamp: string;
   }>;
   source?: 'website' | 'whatsapp_ai';
+  userId?: string;
   idempotencyKey?: string;
   createdAt: string;
+}
+
+export interface VerifiedClerkCustomer {
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  fullName: string;
 }
 
 interface WhatsAppMessageRecord {
@@ -770,10 +783,49 @@ async function generateSupportReply(
   return interaction.output_text?.trim() || 'Thank you for reaching out to Amorahaven. Could you please clarify your request?';
 }
 
+export function buildCustomerWhatsAppMessage(order: OrderRecord): string {
+  const itemLines = order.items
+    .map(
+      (item) =>
+        `- ${item.title} | Qty: ${item.quantity} | Unit: ${formatPkrServer(item.unitPriceUsd)} | Total: ${formatPkrServer(item.unitPriceUsd * item.quantity)}`,
+    )
+    .join('\n');
+
+  const lines = [
+    'CUSTOMER ORDER',
+    `Order Reference ID: #${order.orderNumber}`,
+    '',
+    `Customer Name: ${order.customerName}`,
+    `Email: ${order.email}`,
+    `Phone: ${order.phone}`,
+    `Delivery Address: ${order.address}`,
+    `City: ${order.city || order.country}`,
+    '',
+    'ORDER DETAILS:',
+    itemLines,
+    '',
+    `Subtotal: ${formatPkrServer(order.subtotalUsd)}`,
+    `Delivery: ${order.shippingCostUsd === 0 ? 'Free' : formatPkrServer(order.shippingCostUsd)}`,
+    `Final Total: ${formatPkrServer(order.totalUsd)}`,
+    '',
+    `Payment Method: ${order.paymentMethod} (${order.paymentStatus || 'Unpaid'})`,
+    'Status: Awaiting confirmation via WhatsApp.',
+  ];
+  if (order.giftNote) {
+    lines.push(`Gift Note: ${order.giftNote}`);
+  }
+  return lines.join('\n');
+}
+
 export function registerSupportRoutes(
   app: Express,
   ai: GoogleGenAI,
   requireAdmin: (req: Request, res: Response) => {email: string} | null,
+  requireClerkUser?: (
+    req: Request,
+    res: Response,
+    opts?: {requireVerifiedEmail?: boolean},
+  ) => Promise<VerifiedClerkCustomer | null>,
 ) {
   // 1. Official Meta WhatsApp Webhook Verification (GET)
   app.get('/api/whatsapp/webhook', (req, res) => {
@@ -1006,53 +1058,162 @@ export function registerSupportRoutes(
     }
   });
 
-  // 3. Public Checkout Sync (saves new website orders into server store & triggers order_received notification)
-  app.post('/api/support/orders/create', async (req, res) => {
-    const incoming = req.body as Partial<OrderRecord>;
-    if (!incoming?.orderNumber || !incoming?.customerName || !incoming?.phone) {
-      res.status(400).json({error: 'Order number, customer name, and WhatsApp phone are required.'});
+  // 3A. Protected Clerk Customer Order Creation (authoritative server pricing & sanitized WhatsApp message)
+  app.post('/api/orders/checkout', async (req, res) => {
+    if (!requireClerkUser) {
+      res.status(503).json({error: 'Customer authentication service is unavailable.'});
+      return;
+    }
+    const customer = await requireClerkUser(req, res, {requireVerifiedEmail: true});
+    if (!customer) return;
+
+    const body = (req.body || {}) as Record<string, unknown>;
+    const cleanText = (val: unknown, max: number) =>
+      typeof val === 'string' ? val.replace(/[\r\n\t]+/g, ' ').trim().slice(0, max) : '';
+
+    const submittedName = cleanText(body.customerName, 120);
+    const finalName = submittedName || customer.fullName;
+    const phone = cleanText(body.phone, 40);
+    const phoneDigits = normalizePhone(phone);
+    const address = cleanText(body.address, 240);
+    const city = cleanText(body.city, 80);
+    const postalCode = cleanText(body.postalCode, 30);
+    const country = cleanText(body.country, 80);
+    const deliveryInstructions = cleanText(body.deliveryInstructions, 240);
+    const giftNote = cleanText(body.giftNote, 500);
+    const shippingMethod = String(body.shippingMethod || 'standard');
+    const paymentMethod = ['Cash on Delivery', 'Card on File', 'PayPal Express'].includes(
+      String(body.paymentMethod),
+    )
+      ? String(body.paymentMethod)
+      : 'Cash on Delivery';
+    const whatsappOptIn = Boolean(body.whatsappOptIn);
+    const idempotencyKey = cleanText(body.idempotencyKey, 120);
+
+    const missingFields: string[] = [];
+    if (!finalName) missingFields.push('Full Name');
+    if (!customer.email || !customer.emailVerified) missingFields.push('Verified Email Address');
+    if (phoneDigits.length < 8) missingFields.push('Valid WhatsApp Phone Number (include country code)');
+    if (!address) missingFields.push('Delivery Address');
+    if (!city) missingFields.push('City');
+    if (!country) missingFields.push('Country');
+
+    if (missingFields.length > 0) {
+      res.status(400).json({
+        error: 'Please complete all required customer delivery details before submitting your order.',
+        missingFields,
+      });
       return;
     }
 
-    // Deduplicate by idempotencyKey or orderNumber
-    const duplicate = store.orders.find(
-      (o) =>
-        o.orderNumber === incoming.orderNumber ||
-        (incoming.idempotencyKey && o.idempotencyKey === incoming.idempotencyKey),
-    );
-    if (duplicate) {
-      res.json({order: duplicate, duplicate: true, mode: getWhatsAppApiStatus().mode});
+    if (idempotencyKey) {
+      const existing = store.orders.find(
+        (o) => o.idempotencyKey === idempotencyKey && o.userId === customer.userId,
+      );
+      if (existing) {
+        const waMsg = buildCustomerWhatsAppMessage(existing);
+        res.json({
+          order: existing,
+          duplicate: true,
+          whatsappMessage: waMsg,
+          whatsappUrl: `https://wa.me/${normalizePhone(existing.phone)}?text=${encodeURIComponent(waMsg)}`,
+          apiStatus: getWhatsAppApiStatus(),
+        });
+        return;
+      }
+    }
+
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    if (rawItems.length === 0 || rawItems.length > 50) {
+      res.status(400).json({error: 'Your shopping bag is empty or exceeds the item limit.'});
       return;
     }
 
+    // Recompute every item price strictly from authoritative server catalog (ignore client prices!)
+    const validatedItems: OrderItemRecord[] = [];
+    for (let i = 0; i < rawItems.length; i++) {
+      const raw = rawItems[i] as Record<string, unknown>;
+      const type = String(raw?.type || '');
+      const refId = String(raw?.refId || '');
+      const quantity = Math.floor(Number(raw?.quantity));
+      if (!type || !refId || !Number.isFinite(quantity) || quantity < 1 || quantity > 50) {
+        res.status(400).json({error: 'Invalid cart item or quantity.'});
+        return;
+      }
+      const customizations = Array.isArray(raw.customizations)
+        ? raw.customizations.map((c) => cleanText(c, 80)).filter(Boolean).slice(0, 12)
+        : undefined;
+      const authoritative = resolveAuthoritativeItemPrice({type, refId, customizations});
+      if (!authoritative) {
+        res.status(400).json({
+          error: `A product in your bag (${refId}) could not be verified against the store catalog.`,
+        });
+        return;
+      }
+      validatedItems.push({
+        id: `ci-${Date.now()}-${i}`,
+        type,
+        refId,
+        title: authoritative.title,
+        subtitle: type.charAt(0).toUpperCase() + type.slice(1),
+        unitPriceUsd: authoritative.unitPriceUsd,
+        quantity,
+        customizations,
+        deliveryDate: raw.deliveryDate ? cleanText(raw.deliveryDate, 32) : undefined,
+        giftNote: raw.giftNote ? cleanText(raw.giftNote, 240) : undefined,
+      });
+    }
+
+    const subtotalUsd =
+      Math.round(validatedItems.reduce((sum, it) => sum + it.unitPriceUsd * it.quantity, 0) * 100) /
+      100;
+    const shipOpt = SERVER_SHIPPING_OPTIONS[shippingMethod] || SERVER_SHIPPING_OPTIONS.standard;
+    const qualifiesFree =
+      shippingMethod === 'standard' &&
+      typeof shipOpt.freeThreshold === 'number' &&
+      subtotalUsd >= shipOpt.freeThreshold;
+    const shippingCostUsd = qualifiesFree ? 0 : shipOpt.costUsd;
+    const totalUsd = Math.round((subtotalUsd + shippingCostUsd) * 100) / 100;
+
+    let orderNumber = `WL-${1000 + store.orders.length + Math.floor(Math.random() * 899)}`;
+    while (store.orders.some((o) => o.orderNumber === orderNumber)) {
+      orderNumber = `WL-${1000 + Math.floor(Math.random() * 8999)}`;
+    }
+    const now = new Date().toISOString();
     const order: OrderRecord = {
-      id: incoming.id || `ord-${Date.now()}`,
-      orderNumber: String(incoming.orderNumber).slice(0, 32),
-      customerName: String(incoming.customerName).slice(0, 120),
-      email: String(incoming.email || '').slice(0, 160),
-      phone: String(incoming.phone).slice(0, 40),
-      address: String(incoming.address || '').slice(0, 240),
-      city: incoming.city ? String(incoming.city).slice(0, 80) : undefined,
-      postalCode: incoming.postalCode ? String(incoming.postalCode).slice(0, 30) : undefined,
-      country: String(incoming.country || '').slice(0, 80),
-      deliveryInstructions: incoming.deliveryInstructions
-        ? String(incoming.deliveryInstructions).slice(0, 240)
-        : undefined,
-      whatsappOptIn: Boolean(incoming.whatsappOptIn),
-      shippingMethod: String(incoming.shippingMethod || 'standard'),
-      shippingCostUsd: Number(incoming.shippingCostUsd) || 0,
-      giftNote: String(incoming.giftNote || '').slice(0, 500),
-      paymentMethod: String(incoming.paymentMethod || 'Card on File'),
-      // Never trust client claim of Paid during checkout
-      paymentStatus: incoming.paymentMethod === 'Cash on Delivery' ? 'Unpaid' : 'Pending',
-      items: Array.isArray(incoming.items) ? incoming.items.slice(0, 50) : [],
-      subtotalUsd: Number(incoming.subtotalUsd) || 0,
-      totalUsd: Number(incoming.totalUsd) || 0,
-      status: 'Pending',
-      statusHistory: Array.isArray(incoming.statusHistory) ? incoming.statusHistory : [],
+      id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      orderNumber,
+      customerName: finalName,
+      email: customer.email,
+      phone,
+      address,
+      city,
+      postalCode: postalCode || undefined,
+      country,
+      deliveryInstructions: deliveryInstructions || undefined,
+      whatsappOptIn,
+      shippingMethod: shipOpt ? shippingMethod : 'standard',
+      shippingCostUsd,
+      giftNote,
+      paymentMethod,
+      paymentStatus: paymentMethod === 'Cash on Delivery' ? 'Unpaid' : 'Pending',
+      items: validatedItems,
+      subtotalUsd,
+      totalUsd,
+      status: 'Awaiting Confirmation',
+      statusHistory: [
+        {
+          status: 'Awaiting Confirmation',
+          paymentStatus: paymentMethod === 'Cash on Delivery' ? 'Unpaid' : 'Pending',
+          note: 'Authenticated checkout validated server-side; awaiting confirmation via WhatsApp.',
+          actor: 'customer',
+          timestamp: now,
+        },
+      ],
       source: 'website',
-      idempotencyKey: incoming.idempotencyKey,
-      createdAt: incoming.createdAt || new Date().toISOString(),
+      userId: customer.userId,
+      idempotencyKey: idempotencyKey || undefined,
+      createdAt: now,
     };
 
     store.orders = [order, ...store.orders].slice(0, 500);
@@ -1062,24 +1223,55 @@ export function registerSupportRoutes(
     }
     saveStore();
 
-    let log: DeliveryLogRecord | null = null;
+    const whatsappMessage = buildCustomerWhatsAppMessage(order);
+    const whatsappUrl = whatsappOptIn
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(whatsappMessage)}`
+      : null;
+
     if (order.whatsappOptIn && store.settings.orderNotificationsEnabled) {
-      const tpl = store.templates.find((t) => t.key === 'order_received' && t.enabled);
-      if (tpl) {
-        const text = renderTemplate(tpl.body, order, store.settings);
-        log = await dispatchWhatsAppMessage({
-          recipientPhone: order.phone,
-          text,
-          orderId: order.id,
-          orderNumber: order.orderNumber,
-          templateKey: 'order_received',
-          conversationId: convo.id,
-          sender: 'system',
-        });
-      }
+      await dispatchWhatsAppMessage({
+        recipientPhone: order.phone,
+        text: whatsappMessage,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        templateKey: 'order_received',
+        conversationId: convo.id,
+        sender: 'system',
+      });
     }
 
-    res.status(201).json({order, log, apiStatus: getWhatsAppApiStatus()});
+    res.status(201).json({
+      order,
+      whatsappMessage,
+      whatsappUrl,
+      apiStatus: getWhatsAppApiStatus(),
+    });
+  });
+
+  // 3B. Protected customer order history (scoped strictly to authenticated Clerk userId)
+  app.get('/api/orders/my', async (req, res) => {
+    if (!requireClerkUser) {
+      res.status(503).json({error: 'Customer authentication service is unavailable.'});
+      return;
+    }
+    const customer = await requireClerkUser(req, res, {requireVerifiedEmail: false});
+    if (!customer) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const orders = store.orders.filter((o) => o.userId === customer.userId);
+    res.json({orders});
+  });
+
+  // 3C. Legacy checkout sync endpoint retired so no caller can bypass server-side price verification
+  app.post('/api/support/orders/create', async (req, res) => {
+    if (!requireClerkUser) {
+      res.status(401).json({error: 'Authentication required to place an order.'});
+      return;
+    }
+    const customer = await requireClerkUser(req, res, {requireVerifiedEmail: true});
+    if (!customer) return;
+    res.status(410).json({
+      error: 'Legacy order sync endpoint is retired. Submit orders through POST /api/orders/checkout for authoritative server-side pricing and verification.',
+    });
   });
 
   // 4. Protected Admin Routes

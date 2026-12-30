@@ -6,9 +6,11 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {GoogleGenAI} from '@google/genai';
+import {clerkClient, clerkMiddleware, getAuth} from '@clerk/express';
 import {
   buildSharedSupportSystemInstruction,
   registerSupportRoutes,
+  type VerifiedClerkCustomer,
 } from './server-support.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -230,6 +232,82 @@ app.use(
   }),
 );
 
+function isPrintableAscii(value: string): boolean {
+  return /^[\x21-\x7E]+$/.test(value);
+}
+
+function isValidClerkPublishableKey(value: string): boolean {
+  return isPrintableAscii(value) && /^pk_(test|live)_[A-Za-z0-9+/=_-]{10,}$/.test(value);
+}
+
+function isValidClerkSecretKey(value: string): boolean {
+  return isPrintableAscii(value) && /^sk_(test|live)_[A-Za-z0-9_-]{10,}$/.test(value);
+}
+
+const clerkPublishableKey = (
+  process.env.CLERK_PUBLISHABLE_KEY ||
+  process.env.VITE_CLERK_PUBLISHABLE_KEY ||
+  ''
+).trim();
+const clerkSecretKey = (process.env.CLERK_SECRET_KEY || '').trim();
+
+let clerkConfigIssue: string | null = null;
+let clerkConfigMessage: string | null = null;
+
+if (!clerkPublishableKey) {
+  clerkConfigIssue = 'missing_publishable_key';
+  clerkConfigMessage =
+    'VITE_CLERK_PUBLISHABLE_KEY and CLERK_PUBLISHABLE_KEY are missing. Copy your Publishable Key (pk_test_...) from Clerk Dashboard → API Keys.';
+} else if (!isValidClerkPublishableKey(clerkPublishableKey)) {
+  clerkConfigIssue = 'invalid_publishable_key';
+  clerkConfigMessage =
+    'CLERK_PUBLISHABLE_KEY appears invalid or masked. Paste the full plaintext key starting with pk_test_ (or pk_live_) from Clerk Dashboard → API Keys.';
+} else if (!clerkSecretKey) {
+  clerkConfigIssue = 'missing_secret_key';
+  clerkConfigMessage =
+    'CLERK_SECRET_KEY is missing. Copy your Secret Key (sk_test_...) from Clerk Dashboard → API Keys and paste it into Secrets.';
+} else if (clerkSecretKey.includes('\u2022') || !isPrintableAscii(clerkSecretKey)) {
+  clerkConfigIssue = 'masked_or_non_ascii_secret_key';
+  clerkConfigMessage =
+    'CLERK_SECRET_KEY contains masked bullet characters (•) or invalid non-ASCII characters. Open Clerk Dashboard → API Keys, click the Copy button next to Secret Key to copy the real sk_test_... value, replace CLERK_SECRET_KEY in Secrets, and click Apply.';
+} else if (!isValidClerkSecretKey(clerkSecretKey)) {
+  clerkConfigIssue = 'invalid_secret_key';
+  clerkConfigMessage =
+    'CLERK_SECRET_KEY must be the full plaintext key starting with sk_test_ (or sk_live_) from Clerk Dashboard → API Keys.';
+}
+
+const isClerkServerConfigured = clerkConfigIssue === null;
+
+const clerkAuthorizedParties = (process.env.CLERK_AUTHORIZED_PARTIES || '')
+  .split(',')
+  .map((entry) => entry.trim())
+  .filter(Boolean);
+
+if (isClerkServerConfigured) {
+  app.use(
+    clerkMiddleware({
+      publishableKey: clerkPublishableKey,
+      secretKey: clerkSecretKey,
+      ...(clerkAuthorizedParties.length > 0 ? {authorizedParties: clerkAuthorizedParties} : {}),
+    }),
+  );
+} else if (clerkConfigIssue !== 'missing_publishable_key' && clerkConfigIssue !== 'missing_secret_key') {
+  console.warn(`[Clerk] Middleware disabled to prevent handshake error (${clerkConfigIssue}).`);
+}
+
+// Exposes only the intentionally public Clerk publishable key and safe boolean/issue status (never CLERK_SECRET_KEY).
+app.get('/api/auth/config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    configured: isClerkServerConfigured,
+    publishableKey: isClerkServerConfigured ? clerkPublishableKey : null,
+    hasPublishableKey: Boolean(clerkPublishableKey),
+    hasSecretKey: Boolean(clerkSecretKey),
+    configIssue: clerkConfigIssue,
+    message: clerkConfigMessage,
+  });
+});
+
 function requireAdmin(req: express.Request, res: express.Response): AdminSession | null {
   const token = extractBearerToken(req.headers.authorization);
   const session = getValidSession(token);
@@ -240,7 +318,56 @@ function requireAdmin(req: express.Request, res: express.Response): AdminSession
   return session;
 }
 
-registerSupportRoutes(app, ai, requireAdmin);
+async function requireClerkUser(
+  req: express.Request,
+  res: express.Response,
+  opts: {requireVerifiedEmail?: boolean} = {},
+): Promise<VerifiedClerkCustomer | null> {
+  if (!isClerkServerConfigured) {
+    res.status(503).json({
+      error:
+        clerkConfigMessage ||
+        'Customer authentication is locked until Clerk keys are configured in Settings > Secrets.',
+    });
+    return null;
+  }
+  try {
+    const auth = getAuth(req);
+    if (!auth?.userId) {
+      res.status(401).json({
+        error: 'Please sign in or create an account before proceeding to checkout.',
+      });
+      return null;
+    }
+    const user = await clerkClient.users.getUser(auth.userId);
+    const primary = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId);
+    const verifiedObj =
+      primary && primary.verification?.status === 'verified'
+        ? primary
+        : user.emailAddresses.find((e) => e.verification?.status === 'verified') || primary;
+    const email = verifiedObj?.emailAddress || '';
+    const emailVerified = verifiedObj?.verification?.status === 'verified';
+    if (opts.requireVerifiedEmail && (!email || !emailVerified)) {
+      res.status(403).json({
+        error: 'Please verify your email address in your account before submitting an order.',
+        missingFields: ['Verified Email Address'],
+      });
+      return null;
+    }
+    const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+    return {
+      userId: user.id,
+      email,
+      emailVerified,
+      fullName,
+    };
+  } catch {
+    res.status(401).json({error: 'Invalid or expired authentication session.'});
+    return null;
+  }
+}
+
+registerSupportRoutes(app, ai, requireAdmin, requireClerkUser);
 
 // Dynamic SEO files using APP_URL when present
 app.get('/robots.txt', (_req, res) => {

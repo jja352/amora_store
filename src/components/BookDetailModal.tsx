@@ -17,6 +17,7 @@ interface BookDetailModalProps {
   onListen: (book: Book) => void;
   onDownload: (book: Book) => void;
   onAddToCart: (book: Book) => void;
+  onBuyNow?: (book: Book) => void;
 }
 
 export function BookDetailModal({
@@ -32,6 +33,7 @@ export function BookDetailModal({
   onListen,
   onDownload,
   onAddToCart,
+  onBuyNow,
 }: BookDetailModalProps) {
   useEffect(() => {
     if (!book) return;
@@ -209,6 +211,19 @@ export function BookDetailModal({
                 <ShoppingBag className="h-4 w-4" />
                 <span>{outOfStock ? 'Out of Stock' : 'Order Print Edition'}</span>
               </button>
+
+              {onBuyNow && !outOfStock && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onBuyNow(book);
+                  }}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-md border border-[#1F4A3E] bg-[#1F4A3E]/10 px-5 text-sm font-medium text-[#1F4A3E] transition-colors hover:bg-[#1F4A3E] hover:text-[#FAF8F4]"
+                >
+                  <span>Buy Now</span>
+                </button>
+              )}
 
               <button
                 type="button"

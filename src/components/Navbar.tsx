@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {ChevronDown, Menu, ShieldCheck, ShoppingBag, X} from 'lucide-react';
 import type {AppView} from '../types';
+import {NavbarAuthControls} from './ClerkAuthUI';
 
 interface NavbarProps {
   activeView: AppView;
@@ -265,8 +266,12 @@ export function Navbar({
           </button>
         </nav>
 
-        {/* Zone 3: Admin Icon + Bag CTA */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* Zone 3: Clerk Auth + Admin Icon + Bag CTA */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="hidden md:flex">
+            <NavbarAuthControls onNavigate={handleNav} />
+          </div>
+
           <button
             type="button"
             onClick={() => handleNav('admin')}
@@ -339,6 +344,9 @@ export function Navbar({
                 {item.label}
               </button>
             ))}
+            <div className="mt-2 border-t border-[#E5E0D8] pt-2 md:hidden">
+              <NavbarAuthControls onNavigate={handleNav} mobile />
+            </div>
           </nav>
         </div>
       )}

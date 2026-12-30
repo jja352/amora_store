@@ -9,7 +9,12 @@ export type AppView =
   | 'publish'
   | 'about'
   | 'contact'
-  | 'admin';
+  | 'admin'
+  | 'sign-in'
+  | 'sign-up'
+  | 'sso-callback'
+  | 'checkout'
+  | 'account';
 
 export interface Chapter {
   title: string;
@@ -244,6 +249,7 @@ export interface Order {
   adminNotes?: string;
   statusHistory?: OrderHistoryEntry[];
   source?: 'website' | 'whatsapp_ai';
+  userId?: string;
   idempotencyKey?: string;
   createdAt: string;
 }

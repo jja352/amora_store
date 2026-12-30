@@ -61,6 +61,7 @@ import {
   saveToStorage,
   toWebpUrl,
 } from './utils/storage';
+import {buildAuthPath, getSafeRedirect} from './lib/clerkConfig';
 
 // Code-split secondary views and heavy overlays so the initial landing load stays lightweight.
 const AdminDashboard = lazy(() =>
@@ -103,6 +104,21 @@ const ContactView = lazy(() =>
   import('./components/InfoPagesView').then((m) => ({default: m.ContactView})),
 );
 const ConciergeChat = lazy(() => import('./components/ConciergeChat'));
+const ClerkSignInView = lazy(() =>
+  import('./components/ClerkAuthUI').then((m) => ({default: m.ClerkSignInView})),
+);
+const ClerkSignUpView = lazy(() =>
+  import('./components/ClerkAuthUI').then((m) => ({default: m.ClerkSignUpView})),
+);
+const ClerkAccountView = lazy(() =>
+  import('./components/ClerkAuthUI').then((m) => ({default: m.ClerkAccountView})),
+);
+const ClerkSSOCallbackView = lazy(() =>
+  import('./components/ClerkAuthUI').then((m) => ({default: m.ClerkSSOCallbackView})),
+);
+const CheckoutView = lazy(() =>
+  import('./components/CheckoutView').then((m) => ({default: m.CheckoutView})),
+);
 
 const CATALOG_PAGE_SIZE = 24;
 const FULL_SEED_BOOKS = buildExpandedCatalog(SEED_BOOKS);
@@ -119,7 +135,27 @@ const VIEW_TITLES: Record<AppView, string> = {
   about: 'About Us – Amorahaven Books, Blooms & Café',
   contact: 'Contact – Amorahaven Customer Care & Custom Gifts',
   admin: 'Admin Panel – Store Management | Amorahaven',
+  'sign-in': 'Sign In | Amorahaven',
+  'sign-up': 'Create Account | Amorahaven',
+  'sso-callback': 'Completing Sign In | Amorahaven',
+  checkout: 'Protected Checkout | Amorahaven',
+  account: 'My Account & Orders | Amorahaven',
 };
+
+function getInitialRoute(): {view: AppView; redirect: string; reason: string | null} {
+  if (typeof window === 'undefined') return {view: 'home', redirect: '/checkout', reason: null};
+  const pathname = window.location.pathname;
+  const params = new URLSearchParams(window.location.search);
+  const rawRedirect = params.get('redirect_url') || params.get('redirect');
+  const redirect = getSafeRedirect(rawRedirect, '/checkout');
+  const reason = params.get('reason');
+  if (pathname.includes('/sso-callback')) return {view: 'sso-callback', redirect, reason};
+  if (pathname.startsWith('/sign-in')) return {view: 'sign-in', redirect, reason};
+  if (pathname.startsWith('/sign-up')) return {view: 'sign-up', redirect, reason};
+  if (pathname.startsWith('/checkout')) return {view: 'checkout', redirect: '/checkout', reason};
+  if (pathname.startsWith('/account')) return {view: 'account', redirect: '/account', reason};
+  return {view: 'home', redirect: '/checkout', reason: null};
+}
 
 function ViewFallback({label}: {label: string}) {
   return (
@@ -134,7 +170,10 @@ function ViewFallback({label}: {label: string}) {
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState<AppView>('home');
+  const initialRoute = useMemo(() => getInitialRoute(), []);
+  const [activeView, setActiveView] = useState<AppView>(initialRoute.view);
+  const [authRedirect, setAuthRedirect] = useState<string>(initialRoute.redirect);
+  const [authReason, setAuthReason] = useState<string | null>(initialRoute.reason);
   const [books, setBooks] = useState<Book[]>(() => {
     const stored = loadFromStorage<Book[] | null>(STORAGE_KEYS.books, null);
     if (!stored || stored.length === 0) {
@@ -335,9 +374,38 @@ export default function App() {
     }, 3200);
   }, []);
 
-  const navigate = useCallback((view: AppView) => {
-    setActiveView(view);
-    window.scrollTo({top: 0, behavior: 'smooth'});
+  const navigate = useCallback(
+    (view: AppView, opts?: {redirect?: string; reason?: string}) => {
+      setActiveView(view);
+      const nextRedirect = opts?.redirect !== undefined ? getSafeRedirect(opts.redirect, '/checkout') : undefined;
+      if (nextRedirect !== undefined) setAuthRedirect(nextRedirect);
+      if (opts?.reason !== undefined) setAuthReason(opts.reason);
+      const pathMap: Partial<Record<AppView, string>> = {
+        home: '/',
+        'sign-in': buildAuthPath('sign-in', nextRedirect, opts?.reason),
+        'sign-up': buildAuthPath('sign-up', nextRedirect, opts?.reason),
+        'sso-callback': `/sso-callback${nextRedirect ? `?redirect_url=${encodeURIComponent(nextRedirect)}` : ''}`,
+        checkout: '/checkout',
+        account: '/account',
+      };
+      const targetUrl = pathMap[view] || '/';
+      if (window.location.pathname + window.location.search !== targetUrl) {
+        window.history.pushState({}, '', targetUrl);
+      }
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const r = getInitialRoute();
+      setActiveView(r.view);
+      setAuthRedirect(r.redirect);
+      setAuthReason(r.reason);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const wishlistIds = useMemo(() => new Set(wishlist), [wishlist]);
@@ -621,68 +689,13 @@ export default function App() {
     setCart((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const placeOrder = useCallback(
-    (data: Omit<Order, 'id' | 'orderNumber' | 'createdAt' | 'status'>): Order => {
-      const idempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const newOrder: Order = {
-        ...data,
-        id: `ord-${Date.now()}`,
-        orderNumber: `WL-${1043 + orders.length}`,
-        status: 'Pending',
-        paymentStatus: data.paymentStatus || (data.paymentMethod === 'Cash on Delivery' ? 'Unpaid' : 'Pending'),
-        idempotencyKey,
-        createdAt: new Date().toISOString(),
-      };
-      setOrders((prev) => [newOrder, ...prev]);
-
-      // Sync placed order to server WhatsApp notification queue & support store (never blocks checkout if API unavailable)
-      fetch('/api/support/orders/create', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(newOrder),
-      }).catch(() => {});
-
-      setBooks((prev) =>
-        prev.map((book) => {
-          const bought = data.items
-            .filter((i) => i.type === 'book' && i.refId === book.id)
-            .reduce((sum, i) => sum + i.quantity, 0);
-          return bought > 0 ? {...book, stock: Math.max(0, book.stock - bought)} : book;
-        }),
-      );
-      setGifts((prev) =>
-        prev.map((gift) => {
-          const bought = data.items
-            .filter((i) => i.type === 'gift' && i.refId === gift.id)
-            .reduce((sum, i) => sum + i.quantity, 0);
-          return bought > 0 ? {...gift, stock: Math.max(0, gift.stock - bought)} : gift;
-        }),
-      );
-      setFlowers((prev) =>
-        prev.map((fl) => {
-          const bought = data.items
-            .filter((i) => i.type === 'flower' && i.refId === fl.id)
-            .reduce((sum, i) => sum + i.quantity, 0);
-          if (bought <= 0) return fl;
-          const nextStock = Math.max(0, fl.stock - bought);
-          return {...fl, stock: nextStock, available: nextStock > 0 ? fl.available : false};
-        }),
-      );
-      setCoffeeItems((prev) =>
-        prev.map((cf) => {
-          const bought = data.items
-            .filter((i) => i.type === 'coffee' && i.refId === cf.id)
-            .reduce((sum, i) => sum + i.quantity, 0);
-          if (bought <= 0) return cf;
-          const nextStock = Math.max(0, cf.stock - bought);
-          return {...cf, stock: nextStock, available: nextStock > 0 ? cf.available : false};
-        }),
-      );
-      setCart([]);
-      showToast(`Order ${newOrder.orderNumber} placed successfully`, 'success');
-      return newOrder;
+  const handleBuyNowBook = useCallback(
+    (book: Book) => {
+      if (book.stock <= 0) return;
+      addBookToCart(book);
+      navigate('checkout');
     },
-    [orders.length, showToast],
+    [addBookToCart, navigate],
   );
 
   const handleSubmitWriterWork = useCallback(
@@ -1658,6 +1671,55 @@ export default function App() {
           </Suspense>
         )}
 
+        {activeView === 'sign-in' && (
+          <Suspense fallback={<ViewFallback label="sign in" />}>
+            <ClerkSignInView
+              onNavigate={navigate}
+              redirectPath={authRedirect}
+              reason={authReason}
+            />
+          </Suspense>
+        )}
+
+        {activeView === 'sign-up' && (
+          <Suspense fallback={<ViewFallback label="create account" />}>
+            <ClerkSignUpView
+              onNavigate={navigate}
+              redirectPath={authRedirect}
+              reason={authReason}
+            />
+          </Suspense>
+        )}
+
+        {activeView === 'sso-callback' && (
+          <Suspense fallback={<ViewFallback label="sign in" />}>
+            <ClerkSSOCallbackView
+              onNavigate={navigate}
+              redirectPath={authRedirect}
+            />
+          </Suspense>
+        )}
+
+        {activeView === 'checkout' && (
+          <Suspense fallback={<ViewFallback label="checkout" />}>
+            <CheckoutView
+              items={cart}
+              onNavigate={navigate}
+              onOrderCreated={(verifiedOrder) => {
+                setOrders((prev) => [verifiedOrder, ...prev.filter((o) => o.id !== verifiedOrder.id)]);
+                setCart([]);
+                showToast(`Order ${verifiedOrder.orderNumber} awaiting WhatsApp confirmation`, 'success');
+              }}
+            />
+          </Suspense>
+        )}
+
+        {activeView === 'account' && (
+          <Suspense fallback={<ViewFallback label="account" />}>
+            <ClerkAccountView onNavigate={navigate} />
+          </Suspense>
+        )}
+
         {activeView === 'admin' && (
           <Suspense fallback={<ViewFallback label="admin panel" />}>
             <AdminDashboard
@@ -1837,6 +1899,7 @@ export default function App() {
             onListen={openAudio}
             onDownload={handleDownload}
             onAddToCart={addBookToCart}
+            onBuyNow={handleBuyNowBook}
           />
         </Suspense>
       )}
@@ -1877,7 +1940,10 @@ export default function App() {
             onClose={() => setCartOpen(false)}
             onUpdateQty={updateCartQty}
             onRemove={removeCartItem}
-            onPlaceOrder={placeOrder}
+            onProceedToCheckout={() => {
+              setCartOpen(false);
+              navigate('checkout');
+            }}
           />
         </Suspense>
       )}
